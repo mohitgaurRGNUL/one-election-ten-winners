@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>One election, ten winners | Ballot recount</title>
+<style>
+:root{color-scheme:light;--ink:#142b37;--muted:#516268;--accent:#006559;--line:#cbd5d0;--paper:#faf8f2;--tint:#e7f3ed}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Source Sans 3",system-ui,sans-serif;line-height:1.55}main{max-width:850px;margin:auto;padding:clamp(20px,5vw,64px) clamp(18px,4vw,38px) 64px}h1,h2{font-family:"Source Serif 4",Georgia,serif;letter-spacing:-.035em;line-height:1.12}h1{font-size:clamp(40px,8vw,75px);margin:0 0 14px;font-weight:500;max-width:760px}h2{font-size:clamp(25px,4vw,35px);margin:24px 0 12px}.lead{font-size:clamp(16px,2.4vw,20px);max-width:65ch;color:#314951}.tool{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:21px 0}button,select{font:inherit;border-radius:7px;padding:10px 15px;color:var(--ink);border:1px solid var(--line);background:white}button{cursor:pointer;font-weight:650}button.primary{background:var(--accent);border-color:var(--accent);color:white}button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #8c510f;outline-offset:3px}.status{color:var(--accent);font-weight:650;margin:8px 0}.ribbon{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:5px;margin:12px 0 24px}.result{border:1px solid var(--line);border-radius:5px;background:#fff;padding:6px 0;text-align:center;color:var(--muted);font-size:.75rem}.result b{display:block;color:var(--accent);font-family:Georgia,serif;font-size:1.6rem;font-weight:500}label{font-weight:650}table{border-collapse:collapse;font-size:.95rem;width:100%}th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th{color:#465b5f;font-weight:650}td:last-child{font-weight:600}.scores{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:.87rem}.scores span{white-space:nowrap}details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:650}pre{white-space:pre;overflow:auto;background:white;border:1px solid var(--line);padding:14px;font-size:.79rem;max-height:25rem}button:hover{filter:brightness(.95)}footer{margin-top:25px;color:var(--muted);font-size:.88rem}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:480px){.ribbon{grid-template-columns:repeat(6,1fr)}table{font-size:.83rem}td,th{padding:7px 2px}.scores{gap:2px 7px}}
+</style></head><body><main>
+<h1>One election, ten winners</h1>
+<p class="lead">All 1,045 voters rank all 11 candidates. Count their first choices, then their top two, then their top three. Each time, eliminate the candidate with the fewest votes until one remains.</p>
+<div class="tool"><button type="button" class="primary" id="run">Recount all 11 elections</button><span id="status" class="status" role="status"></span></div>
+<noscript><p>JavaScript is disabled in this view. Open the Python section below to select and copy the standalone verifier.</p></noscript>
+<section id="results" hidden>
+<h2>Winner at each ballot length</h2><div id="ribbon" class="ribbon"></div>
+<details><summary>Inspect the rounds</summary><div class="tool"><label for="cap">Names counted per ballot</label><select id="cap"></select></div><table><thead><tr><th>Round</th><th>Surviving candidates and votes</th><th>Out</th></tr></thead><tbody id="rounds"></tbody></table></details>
+</section>
+<details><summary>Copy the Python verifier</summary><p>Paste the full block into any Python 3 runner and press Run. It includes all 95 rankings, rejects incomplete ballots or tied tallies, and checks the voter total and winner at each length.</p><div class="tool"><button id="copy" type="button">Copy Python</button><span id="copy-status" role="status"></span></div><pre id="python"># Standalone Python 3. Each entry means count:ranking, best first.
+data = &quot;&quot;&quot;\
+9:ACBEDKGJFHI 1:ACBGJDHKIEF 4:ACIKFGEJBDH 4:ACKBHGFIJDE 9:ADBCKEHFIJG
+9:AEJDBKIHCGF 8:AFBHEDCGJKI 1:AFDBECGIJHK 6:AGIDCHFKEJB 3:AGJCDHEBKIF
+9:AHDKCIEBJGF 7:AIBJGFHCDEK 2:AIEKBCFHJGD 9:AJGDHBEKCIF 9:AKBCDEFGHIJ
+11:BADCFHKJEIG 6:BADHCKGJIEF 3:BADJGEFCKIH 10:BAEHJFIGKDC 1:BAEJFCDGKIH
+1:BAFDEHGCKJI 5:BAFDEIGJKCH 5:BAFIGDEHCKJ 11:BAGDFCIJHEK 11:BAHDCKEGJFI
+8:BAICDHEGJFK 8:BAJKCIGDHEF 8:BAKCDEFHIGJ 3:BCDAGJHIFKE 3:BIGCDAJFHEK
+3:BJADGICFHEK 3:BKAHDJFGCIE 11:CABEGFDIKHJ 7:CABEIGDKHFJ 11:CABFDEIHJKG
+11:CABHJDIGFKE 7:CABIJHFGDEK 7:CABJFIHGKED 19:CABKDFGIHJE 4:CBAEJKIGFHD
+10:CBAGJIKHEDF 4:CBJGKAHFEDI 9:DABCGKEJFIH 9:DABCJGHKIEF 1:DABFECKIHGJ
+9:DACBIEFKGJH 9:DAGEBCFKHJI 2:DBCAEGJIFHK 17:DBCAFGHIJEK 12:DBCAHJIFEKG
+12:DBICKAHFGEJ 9:DCJKIABEHFG 3:DHKIEJBFCGA 15:EABCDGFHKJI 15:EABCFDJKIGH
+9:EABDCHFGJIK 12:EABDCJHFIGK 7:EAICDFHBGJK 14:EAKCFDHJGBI 3:EBDKCFJAHIG
+4:EBHAICFJKGD 11:EDACBIHFKGJ 3:EGIACBDHFJK 3:FABCDEGKHIJ 7:FABGCDEKHIJ
+14:FADEBCKGIHJ 1:FAGJBCIHEDK 18:FAJHKDBICEG 4:FBDECAIGJKH 9:FCADIHGEBJK
+4:FDBACEHGKIJ 16:FDBCEAHIGKJ 18:FKAHEGICJDB 15:GACEFDBIKJH 15:GAFHDJICBEK
+19:GCBAEDFJKHI 14:GDBKAHJIFEC 1:GECJAHFIBDK 1:GHDBACFEKJI 10:GIDEACBFHKJ
+11:GJDICEBAHFK 9:GKCFIDEJBAH 26:HABGCEDFJIK 11:HAJBCEIFDGK 16:HBDGFACEIJK
+20:HEKCJGBAFDI 23:HFDIEAGBCJK 25:IBGKDHJFAEC 29:ICDEHBGFAKJ 19:IFKABCDJGHE
+24:IHJABGKCFDE 43:JAEICFGBDHK 34:JAFKDHCIGBE 21:JEGKIHADBCF 99:KABCDEFGHIJ
+&quot;&quot;&quot;
+candidates = &quot;ABCDEFGHIJK&quot;
+ballots = {}
+for entry in data.split():
+    count, ranking = entry.split(&quot;:&quot;)
+    assert &quot;&quot;.join(sorted(ranking)) == candidates and ranking not in ballots
+    assert int(count) &gt; 0
+    ballots[ranking] = int(count)
+assert len(ballots) == 95 and sum(ballots.values()) == 1045
+
+winners = []
+rounds = 0
+for cap in range(1, 12):
+    active = set(candidates)
+    while len(active) &gt; 1:
+        scores = dict.fromkeys(active, 0)
+        for ranking, count in ballots.items():
+            for candidate in ranking[:cap]:
+                if candidate in active:
+                    scores[candidate] += count
+                    break
+        assert len(set(scores.values())) == len(active), &quot;A tied tally&quot;
+        active.remove(min(scores, key=scores.get))
+        rounds += 1
+    winner = active.pop()
+    winners.append(winner)
+    print(f&quot;{cap:2} names counted -&gt; {winner}&quot;)
+assert &quot;&quot;.join(winners) == &quot;BCDEFGHIJKK&quot; and rounds == 110
+print(&quot;PASS: 1,045 voters, 10 winners, 110 tie-free rounds.&quot;)
+</pre></details>
+<details><summary>Check the general construction on small elections</summary><p>This second Python block constructs complete ballots for every admissible winner sequence with three through six candidates. It recounts all 152 elections at every ballot length. The mathematical argument for larger elections is in the accompanying proof.</p><div class="tool"><button id="copy-general" type="button">Copy construction and tests</button><span id="general-status" role="status"></span></div><pre id="general">&quot;&quot;&quot;Construction and direct integer recount for complete ranked ballots.&quot;&quot;&quot;
+from collections import Counter
+from itertools import permutations, product
+
+def build_profile(winners):
+    &quot;&quot;&quot;Return a dictionary mapping each whole ranking to its voter count.&quot;&quot;&quot;
+    k = len(winners) + 1
+    candidates = tuple(range(1, k + 1))
+    changes = Counter()
+    base = k * k + 1
+    for h, winner in enumerate(winners, 1):
+        if not h &lt; winner &lt;= k:
+            raise ValueError(&quot;The winner must be among the candidates still eligible.&quot;)
+        order = [h] + [c for c in candidates if c &gt; h and c != winner] + [winner]
+        scale = base ** (h - 1)
+        for j, candidate in enumerate(order):
+            amount = scale * (2 * j - len(order) + 1)
+            prefix = tuple(range(1, h)) + (candidate,)
+            ranking = prefix + tuple(c for c in candidates if c not in prefix)
+            changes[ranking] += amount
+    baseline = base ** (k - 1)
+    return {p: baseline + changes[p] for p in permutations(candidates)}
+
+def recount(profile, limit):
+    &quot;&quot;&quot;Count weighted ballots from scratch after each elimination.&quot;&quot;&quot;
+    alive = set(next(iter(profile)))
+    order = []
+    rounds = []
+    while len(alive) &gt; 1:
+        tally = dict.fromkeys(sorted(alive), 0)
+        for ballot, voters in profile.items():
+            for c in ballot[:limit]:
+                if c in alive:
+                    tally[c] += voters
+                    break
+        if len(set(tally.values())) != len(tally):
+            raise AssertionError(f&quot;Tied tally at limit {limit}: {tally}&quot;)
+        loser = min(tally, key=tally.get)
+        order.append(loser)
+        rounds.append(tally)
+        alive.remove(loser)
+    return order + list(alive), rounds
+
+def test_construction():
+    total = 0
+    for k in range(3, 7):
+        for winners in product(*(range(h + 1, k + 1) for h in range(1, k))):
+            p = build_profile(winners)
+            assert all(isinstance(n, int) and n &gt;= 0 for n in p.values())
+            for h in range(1, k + 1):
+                order, _ = recount(p, h)
+                assert order[-1] == winners[min(h, k-1)-1]
+                assert order[:min(h,k-1)] == list(range(1,min(h,k-1)+1))
+            total += 1
+    print(f&quot;Passed all {total} feasible sequences with 3 through 6 candidates.&quot;)
+
+test_construction()
+</pre></details>
+<details><summary>Read the original ballots</summary><p>Each row gives a voter count and a ranking, written from favorite to least favorite.</p><pre id="data"> 9 ACBEDKGJFHI
+ 1 ACBGJDHKIEF
+ 4 ACIKFGEJBDH
+ 4 ACKBHGFIJDE
+ 9 ADBCKEHFIJG
+ 9 AEJDBKIHCGF
+ 8 AFBHEDCGJKI
+ 1 AFDBECGIJHK
+ 6 AGIDCHFKEJB
+ 3 AGJCDHEBKIF
+ 9 AHDKCIEBJGF
+ 7 AIBJGFHCDEK
+ 2 AIEKBCFHJGD
+ 9 AJGDHBEKCIF
+ 9 AKBCDEFGHIJ
+11 BADCFHKJEIG
+ 6 BADHCKGJIEF
+ 3 BADJGEFCKIH
+10 BAEHJFIGKDC
+ 1 BAEJFCDGKIH
+ 1 BAFDEHGCKJI
+ 5 BAFDEIGJKCH
+ 5 BAFIGDEHCKJ
+11 BAGDFCIJHEK
+11 BAHDCKEGJFI
+ 8 BAICDHEGJFK
+ 8 BAJKCIGDHEF
+ 8 BAKCDEFHIGJ
+ 3 BCDAGJHIFKE
+ 3 BIGCDAJFHEK
+ 3 BJADGICFHEK
+ 3 BKAHDJFGCIE
+11 CABEGFDIKHJ
+ 7 CABEIGDKHFJ
+11 CABFDEIHJKG
+11 CABHJDIGFKE
+ 7 CABIJHFGDEK
+ 7 CABJFIHGKED
+19 CABKDFGIHJE
+ 4 CBAEJKIGFHD
+10 CBAGJIKHEDF
+ 4 CBJGKAHFEDI
+ 9 DABCGKEJFIH
+ 9 DABCJGHKIEF
+ 1 DABFECKIHGJ
+ 9 DACBIEFKGJH
+ 9 DAGEBCFKHJI
+ 2 DBCAEGJIFHK
+17 DBCAFGHIJEK
+12 DBCAHJIFEKG
+12 DBICKAHFGEJ
+ 9 DCJKIABEHFG
+ 3 DHKIEJBFCGA
+15 EABCDGFHKJI
+15 EABCFDJKIGH
+ 9 EABDCHFGJIK
+12 EABDCJHFIGK
+ 7 EAICDFHBGJK
+14 EAKCFDHJGBI
+ 3 EBDKCFJAHIG
+ 4 EBHAICFJKGD
+11 EDACBIHFKGJ
+ 3 EGIACBDHFJK
+ 3 FABCDEGKHIJ
+ 7 FABGCDEKHIJ
+14 FADEBCKGIHJ
+ 1 FAGJBCIHEDK
+18 FAJHKDBICEG
+ 4 FBDECAIGJKH
+ 9 FCADIHGEBJK
+ 4 FDBACEHGKIJ
+16 FDBCEAHIGKJ
+18 FKAHEGICJDB
+15 GACEFDBIKJH
+15 GAFHDJICBEK
+19 GCBAEDFJKHI
+14 GDBKAHJIFEC
+ 1 GECJAHFIBDK
+ 1 GHDBACFEKJI
+10 GIDEACBFHKJ
+11 GJDICEBAHFK
+ 9 GKCFIDEJBAH
+26 HABGCEDFJIK
+11 HAJBCEIFDGK
+16 HBDGFACEIJK
+20 HEKCJGBAFDI
+23 HFDIEAGBCJK
+25 IBGKDHJFAEC
+29 ICDEHBGFAKJ
+19 IFKABCDJGHE
+24 IHJABGKCFDE
+43 JAEICFGBDHK
+34 JAFKDHCIGBE
+21 JEGKIHADBCF
+99 KABCDEFGHIJ</pre></details>
+<footer>Problem posed by Kiran Tomlinson, Johan Ugander and Jon Kleinberg in <a href="https://arxiv.org/abs/2207.08958">Ballot Length in Instant Runoff Voting</a>.</footer>
+</main><script>
+const get=id=>document.getElementById(id);
+const names="ABCDEFGHIJK";
+let reports=[];
+function check(ok,message){if(!ok)throw new Error(message);}
+function readBallots(){
+  const ballots=[], types=new Set();
+  for(const line of get("data").textContent.trim().split(/\n/)){
+    const [countString,ranking]=line.trim().split(/\s+/);
+    const count=Number(countString);
+    check(Number.isInteger(count)&&count>0,"Invalid voter count.");
+    check([...ranking].sort().join("")===names && !types.has(ranking),"Invalid or duplicated ranking.");
+    types.add(ranking);
+    for(let i=0;i<count;i++)ballots.push(ranking);
+  }
+  check(types.size===95 && ballots.length===1045,"Unexpected ballot total.");
+  return ballots;
+}
+function election(voters,cap){
+  // Retain the visible part of each individual ballot; remove a name after each round.
+  let ballots=voters.map(b=>b.slice(0,cap));
+  const active=new Set(names), rounds=[];
+  while(active.size>1){
+    const counts=new Map([...active].map(c=>[c,0]));
+    for(const ballot of ballots){
+      if(ballot.length)counts.set(ballot[0],counts.get(ballot[0])+1);
+    }
+    const byScore=[...counts].sort((a,b)=>a[1]-b[1]);
+    check(new Set(counts.values()).size===active.size,"At least two tallies tie.");
+    const loser=byScore[0][0];rounds.push({counts,loser});active.delete(loser);
+    ballots=ballots.map(b=>b.replace(loser,""));
+  }
+  return {winner:[...active][0],rounds};
+}
+function showRounds(){
+  const report=reports[Number(get("cap").value)-1];
+  const tbody=get("rounds");tbody.replaceChildren();
+  report.rounds.forEach((r,i)=>{
+    const row=tbody.insertRow();row.insertCell().textContent=String(i+1);
+    const scores=document.createElement("div");scores.className="scores";
+    for(const [c,n] of r.counts){const s=document.createElement("span");s.textContent=c+" "+n;scores.append(s);}
+    row.insertCell().append(scores);row.insertCell().textContent=r.loser;
+  });
+}
+get("run").addEventListener("click",()=>{
+  try{
+    const voters=readBallots();
+    reports=Array.from({length:11},(_,i)=>election(voters,i+1));
+    check(reports.map(r=>r.winner).join("")==="BCDEFGHIJKK","Unexpected winner sequence.");
+    get("ribbon").replaceChildren();get("cap").replaceChildren();
+    reports.forEach((r,i)=>{
+      const cell=document.createElement("div");cell.className="result";
+      cell.append(String(i+1));const w=document.createElement("b");w.textContent=r.winner;cell.append(w);get("ribbon").append(cell);
+      get("cap").add(new Option(String(i+1),String(i+1)));
+    });
+    get("results").hidden=false;showRounds();
+    get("status").textContent="Verified 10 winners across 110 tie-free rounds.";
+  }catch(error){get("results").hidden=true;get("status").textContent="Check failed. "+error.message;}
+});
+get("cap").addEventListener("change",showRounds);
+async function copyCode(id,msg){
+  const p=get(id);
+  try{await navigator.clipboard.writeText(p.textContent);get(msg).textContent="Copied.";}
+  catch{const selection=window.getSelection();const range=document.createRange();range.selectNodeContents(p);selection.removeAllRanges();selection.addRange(range);get(msg).textContent="Code selected. Use Copy on your device.";}
+}
+get("copy").onclick=()=>copyCode("python","copy-status");
+get("copy-general").onclick=()=>copyCode("general","general-status");
+</script></body></html>
